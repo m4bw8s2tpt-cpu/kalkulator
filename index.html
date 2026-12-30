@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Kalkulator zarobku</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: #000000;
+      color: #ffffff;
+      padding: 20px 16px 40px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 440px;
+    }
+
+    h1 {
+      font-size: 26px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: #b0b0b0;
+      line-height: 1.4;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background-color: #0c0c0c;
+      border: 1px solid #262626;
+      border-radius: 16px;
+      padding: 18px 16px;
+      margin-bottom: 20px;
+    }
+
+    .control-group {
+      margin-bottom: 22px;
+    }
+
+    .control-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .label-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .label-value {
+      font-size: 17px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    /* Stylizacja suwaków */
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #2c2c2e;
+      border-radius: 4px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 34px;
+      height: 22px;
+      border-radius: 12px;
+      background: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 34px;
+      height: 22px;
+      border-radius: 12px;
+      background: #ffffff;
+      cursor: pointer;
+      border: none;
+    }
+
+    /* Pole tekstowe dla pozostałych kosztów */
+    input[type="number"] {
+      width: 100%;
+      background-color: #111111;
+      border: 1px solid #333333;
+      border-radius: 12px;
+      padding: 12px 14px;
+      color: #ffffff;
+      font-size: 16px;
+      outline: none;
+      margin-top: 6px;
+    }
+
+    input[type="number"]:focus {
+      border-color: #666666;
+    }
+
+    /* Wyniki */
+    .summary {
+      padding: 4px 2px;
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      font-size: 16px;
+    }
+
+    .row .name {
+      color: #cccccc;
+    }
+
+    .row .amount {
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .divider {
+      height: 1px;
+      background-color: #262626;
+      margin: 14px 0;
+    }
+
+    .result-label {
+      font-size: 16px;
+      color: #d4d4d4;
+      line-height: 1.4;
+      margin-bottom: 10px;
+    }
+
+    .result-value {
+      font-size: 32px;
+      font-weight: 800;
+      color: #34c759;
+      margin-bottom: 10px;
+    }
+
+    .result-value.negative {
+      color: #ff453a;
+    }
+
+    .disclaimer {
+      font-size: 12px;
+      color: #888888;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Kalkulator Twojego zarobku</h1>
+    <p class="subtitle">Sprawdź, ile zostaje z jednego zlecenia przed podatkiem i pozostałymi kosztami firmy.</p>
+
+    <div class="card">
+      <div class="control-group">
+        <span class="label-title">Liczba kelnerów</span>
+        <span class="label-value" id="waitersVal">30</span>
+        <input type="range" id="waiters" min="1" max="50" step="1" value="30">
+      </div>
+
+      <div class="control-group">
+        <span class="label-title">Godziny pracy</span>
+        <span class="label-value" id="hoursVal">9 h</span>
+        <input type="range" id="hours" min="1" max="16" step="0.5" value="9">
+      </div>
+
+      <div class="control-group">
+        <span class="label-title">Cena dla klienta</span>
+        <span class="label-value" id="clientRateVal">60 zł/h</span>
+        <input type="range" id="clientRate" min="30" max="150" step="1" value="60">
+      </div>
+
+      <div class="control-group">
+        <span class="label-title">Wynagrodzenie kelnera</span>
+        <span class="label-value" id="waiterRateVal">33.00 zł/h</span>
+        <input type="range" id="waiterRate" min="25" max="100" step="0.5" value="33">
+      </div>
+
+      <div class="control-group">
+        <label class="label-title" for="otherCosts">Pozostałe koszty zlecenia</label>
+        <input type="number" id="otherCosts" value="300" min="0" step="10">
+      </div>
+    </div>
+
+    <div class="summary">
+      <div class="row">
+        <span class="name">Przychód netto</span>
+        <span class="amount" id="revenue">16 200 zł</span>
+      </div>
+      <div class="row">
+        <span class="name">Wynagrodzenia brutto</span>
+        <span class="amount" id="payroll">8 910 zł</span>
+      </div>
+      <div class="row">
+        <span class="name">Pozostałe koszty</span>
+        <span class="amount" id="costsDisplay">300 zł</span>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="result-label">Różnica przed składkami pracodawcy, podatkiem i kosztami właściciela</div>
+      <div class="result-value" id="profit">6 990 zł</div>
+      <p class="disclaimer">To uproszczona symulacja. Nie uwzględnia wszystkich kosztów zatrudnienia kelnerów, VAT ani podatku dochodowego.</p>
+    </div>
+  </div>
+
+  <script>
+    const waiters = document.getElementById('waiters');
+    const hours = document.getElementById('hours');
+    const clientRate = document.getElementById('clientRate');
+    const waiterRate = document.getElementById('waiterRate');
+    const otherCosts = document.getElementById('otherCosts');
+
+    const formatPLN = (num) => {
+      return Math.round(num).toLocaleString('pl-PL') + ' zł';
+    };
+
+    function calculate() {
+      const w = parseFloat(waiters.value) || 0;
+      const h = parseFloat(hours.value) || 0;
+      const cr = parseFloat(clientRate.value) || 0;
+      const wr = parseFloat(waiterRate.value) || 0;
+      const oc = parseFloat(otherCosts.value) || 0;
+
+      document.getElementById('waitersVal').textContent = w;
+      document.getElementById('hoursVal').textContent = h + ' h';
+      document.getElementById('clientRateVal').textContent = cr + ' zł/h';
+      document.getElementById('waiterRateVal').textContent = wr.toFixed(2) + ' zł/h';
+
+      const revenue = w * h * cr;
+      const payroll = w * h * wr;
+      const profit = revenue - payroll - oc;
+
+      document.getElementById('revenue').textContent = formatPLN(revenue);
+      document.getElementById('payroll').textContent = formatPLN(payroll);
+      document.getElementById('costsDisplay').textContent = formatPLN(oc);
+
+      const profitEl = document.getElementById('profit');
+      profitEl.textContent = formatPLN(profit);
+      if (profit < 0) {
+        profitEl.classList.add('negative');
+      } else {
+        profitEl.classList.remove('negative');
+      }
+    }
+
+    [waiters, hours, clientRate, waiterRate, otherCosts].forEach(el => {
+      el.addEventListener('input', calculate);
+    });
+
+    calculate();
+  </script>
+</body>
+</html>
