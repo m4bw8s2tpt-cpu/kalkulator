@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Licznik godzin i przerw</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: #0f172a;
+      color: #f8fafc;
+    }
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+    }
+    h1 {
+      font-size: 1.4rem;
+      margin: 0 0 16px;
+      text-align: center;
+    }
+    .card {
+      background: #1e293b;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: #94a3b8;
+      margin-bottom: 6px;
+    }
+    input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 1rem;
+    }
+    .preview {
+      text-align: center;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #38bdf8;
+      margin: 8px 0 14px;
+    }
+    button {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-add {
+      background: #22c55e;
+      color: #052e16;
+    }
+    .btn-clear {
+      background: #334155;
+      color: #f8fafc;
+      margin-top: 10px;
+      font-size: 0.9rem;
+      padding: 10px;
+    }
+    .summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+    .summary span { color: #22c55e; }
+    .list {
+      list-style: none;
+      padding: 0;
+      margin: 12px 0 0;
+    }
+    .item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #334155;
+      font-size: 0.95rem;
+    }
+    .item:last-child { border-bottom: none; }
+    .item-meta { color: #94a3b8; font-size: 0.82rem; margin-top: 2px; }
+    .btn-del {
+      width: auto;
+      background: transparent;
+      color: #f87171;
+      font-size: 0.9rem;
+      padding: 6px 10px;
+    }
+    .empty {
+      text-align: center;
+      color: #64748b;
+      font-size: 0.9rem;
+      padding: 8px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>⏱️ Licznik godzin i przerw</h1>
+
+    <div class="card">
+      <div class="row">
+        <div>
+          <label for="start">Start zmiany</label>
+          <input type="time" id="start" value="14:00" />
+        </div>
+        <div>
+          <label for="end">Koniec zmiany</label>
+          <input type="time" id="end" value="22:00" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="breakMin">Przerwa (minuty)</label>
+          <input type="number" id="breakMin" min="0" value="30" />
+        </div>
+        <div>
+          <label for="note">Miejsce / opis (opcj.)</label>
+          <input type="text" id="note" placeholder="np. Sala A" />
+        </div>
+      </div>
+
+      <div class="preview" id="preview">Do zapisania: 7 godz. 30 min</div>
+      <button class="btn-add" onclick="addShift()">Dodaj zmianę do listy</button>
+    </div>
+
+    <div class="card">
+      <div class="summary">
+        <div>Suma godzin:</div>
+        <span id="total">0 godz. 0 min</span>
+      </div>
+      <ul class="list" id="shiftList"></ul>
+      <button class="btn-clear" id="clearBtn" onclick="clearAll()" style="display:none;">Wyczyść całą listę</button>
+    </div>
+  </div>
+
+  <script>
+    const startEl = document.getElementById('start');
+    const endEl = document.getElementById('end');
+    const breakEl = document.getElementById('breakMin');
+    const noteEl = document.getElementById('note');
+    const previewEl = document.getElementById('preview');
+    const listEl = document.getElementById('shiftList');
+    const totalEl = document.getElementById('total');
+    const clearBtn = document.getElementById('clearBtn');
+
+    let shifts = JSON.parse(localStorage.getItem('shifts_v1') || '[]');
+
+    function calcMinutes(startStr, endStr, breakMin) {
+      if (!startStr || !endStr) return 0;
+      const [sh, sm] = startStr.split(':').map(Number);
+      const [eh, em] = endStr.split(':').map(Number);
+      let startM = sh * 60 + sm;
+      let endM = eh * 60 + em;
+      if (endM < startM) endM += 24 * 60; // zmiana przez północ
+      const diff = endM - startM - (Number(breakMin) || 0);
+      return Math.max(0, diff);
+    }
+
+    function formatMinutes(totalMin) {
+      const h = Math.floor(totalMin / 60);
+      const m = totalMin % 60;
+      return `${h} godz. ${m} min`;
+    }
+
+    function updatePreview() {
+      const mins = calcMinutes(startEl.value, endEl.value, breakEl.value);
+      previewEl.textContent = `Do zapisania: ${formatMinutes(mins)}`;
+    }
+
+    function save() {
+      localStorage.setItem('shifts_v1', JSON.stringify(shifts));
+    }
+
+    function render() {
+      listEl.innerHTML = '';
+      if (shifts.length === 0) {
+        listEl.innerHTML = '<li class="empty">Brak zapisanych zmian</li>';
+        totalEl.textContent = '0 godz. 0 min';
+        clearBtn.style.display = 'none';
+        return;
+      }
+
+      let total = 0;
+      shifts.forEach((s, index) => {
+        total += s.minutes;
+        const li = document.createElement('li');
+        li.className = 'item';
+        li.innerHTML = `
+          <div>
+            <strong>${formatMinutes(s.minutes)}</strong>
+            <div class="item-meta">${s.start}–${s.end} • przerwa ${s.breakMin} min${s.note ? ' • ' + s.note : ''}</div>
+          </div>
+          <button class="btn-del" onclick="removeShift(${index})">Usuń</button>
+        `;
+        listEl.appendChild(li);
+      });
+
+      totalEl.textContent = formatMinutes(total);
+      clearBtn.style.display = 'block';
+    }
+
+    function addShift() {
+      const breakMin = Math.max(0, Number(breakEl.value) || 0);
+      const minutes = calcMinutes(startEl.value, endEl.value, breakMin);
+      if (minutes <= 0) return;
+
+      shifts.unshift({
+        start: startEl.value,
+        end: endEl.value,
+        breakMin,
+        note: noteEl.value.trim(),
+        minutes
+      });
+      noteEl.value = '';
+      save();
+      render();
+    }
+
+    function removeShift(index) {
+      shifts.splice(index, 1);
+      save();
+      render();
+    }
+
+    function clearAll() {
+      shifts = [];
+      save();
+      render();
+    }
+
+    startEl.addEventListener('input', updatePreview);
+    endEl.addEventListener('input', updatePreview);
+    breakEl.addEventListener('input', updatePreview);
+
+    updatePreview();
+    render();
+  </script>
+</body>
+</html>
